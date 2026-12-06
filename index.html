@@ -618,7 +618,7 @@ function demoFill(){
 
 /* ---------- fixes panel ---------- */
 function renderFixList(){
-  $("#fixList").innerHTML = FIXES.map(f=>`<li${f.top?' class="top"':""}><button data-jump="${f.n}"><span class="n">${f.n}</span><span><span class="where">${f.where}</span>${f.top?'<span class="toptag">Top 3</span>':""}<div class="t">${esc(f.t)}</div><div class="ba"><s>${esc(f.before)}</s><br>${esc(f.after)}</div></span></button></li>`).join("");
+  $("#fixList").innerHTML = [...FIXES.filter(f=>f.top),...FIXES.filter(f=>!f.top)].map(f=>`<li${f.top?' class="top"':""}><button data-jump="${f.n}"><span class="n">${f.n}</span><span><span class="where">${f.where}</span>${f.top?'<span class="toptag">Top 3</span>':""}<div class="t">${esc(f.t)}</div><div class="ba"><s>${esc(f.before)}</s><br>${esc(f.after)}</div></span></button></li>`).join("");
 }
 function jump(n){
   const f = FIXES.find(x=>x.n===n);
