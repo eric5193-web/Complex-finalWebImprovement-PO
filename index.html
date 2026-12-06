@@ -241,6 +241,10 @@ body.show-fixes .fixpanel ol{padding-bottom:72px}
 .fixpanel .n{width:24px;height:24px;border-radius:50%;background:var(--fix);border:1.5px solid var(--ink);font-size:12px;font-weight:800;display:grid;place-items:center}
 .fixpanel .t{font-weight:700;font-size:14px}
 .fixpanel .where{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.fixpanel li.top .n,body.show-fixes .pin.top{background:var(--alert);color:#fff;border-color:var(--alert)}
+.fixpanel li.top .t{color:var(--alert)}
+.fixpanel .toptag{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:3px;background:var(--alert);color:#fff;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+body.show-fixes :is([data-fix="5"],[data-fix="7"],[data-fix="9"]){outline-color:var(--alert)}
 .fixpanel .ba{font-size:13px;margin-top:4px;color:#333}
 .fixpanel .ba s{color:var(--mute)}
 .fixpanel .close{position:absolute;top:14px;right:14px;background:none;border:0;font-size:22px}
@@ -286,7 +290,7 @@ body.show-fixes .fixpanel ol{padding-bottom:72px}
 
 <!-- fix panel -->
 <aside class="fixpanel" aria-label="What I fixed">
-  <header><h2>What I fixed</h2><p>Click a fix to jump to it. Yellow pins mark the spot on each page.</p><button class="close" id="fixClose" aria-label="Hide fixes">×</button></header>
+  <header><h2>What I fixed</h2><p>Click a fix to jump to it. Yellow pins mark the spot on each page; <b style="color:var(--alert)">red marks the three most important fixes</b>.</p><button class="close" id="fixClose" aria-label="Hide fixes">×</button></header>
   <ol id="fixList"></ol>
 </aside>
 <button class="fixtoggle" id="fixToggle" aria-pressed="false">● Show fixes</button>
@@ -313,11 +317,11 @@ const FIXES = [
   {n:2,view:"product",where:"Product page",t:"Sizes shown as buttons with stock",before:"Sizes hidden in a dropdown; button greyed out with no hint",after:"All sizes visible at once, sold-out sizes crossed out, button says “Select a size”"},
   {n:3,view:"product",where:"Product page",t:"Preorder ship date up front",before:"Ship date buried under Shipping & Returns",after:"“Ships by Dec 11” sits right above the size picker"},
   {n:4,view:"bag",where:"Bag",t:"Bag drawer instead of modal + separate cart page",before:"Popup, then a full cart page, then checkout",after:"One slide-in bag you can check out from or close to keep shopping"},
-  {n:5,view:"bag",where:"Bag",t:"Plain checkout is the main button",before:"Black primary button was “Checkout with protection” (+$5.18)",after:"Protection is an opt-in switch, off by default; one clear Checkout button"},
+  {n:5,top:true,view:"bag",where:"Bag",t:"Plain checkout is the main button",before:"Black primary button was “Checkout with protection” (+$5.18)",after:"Protection is an opt-in switch, off by default; one clear Checkout button"},
   {n:6,view:"bag",where:"Bag",t:"Free-shipping progress (#37)",before:"No shipping info until checkout",after:"Progress bar shows how far you are from free shipping, with a one-tap add"},
-  {n:7,view:"bag",where:"Bag",t:"Real total before checkout",before:"Tax and shipping “Calculated at checkout”",after:"Shipping and tax estimated by ZIP code, so the total is known early"},
+  {n:7,top:true,view:"bag",where:"Bag",t:"Real total before checkout",before:"Tax and shipping “Calculated at checkout”",after:"Shipping and tax estimated by ZIP code, so the total is known early"},
   {n:8,view:"bag",where:"Bag + checkout",t:"Discount field tucked away",before:"Big discount box in the summary invites coupon hunting",after:"Small “Have a code?” link that opens the field only when needed"},
-  {n:9,view:"checkout",where:"Checkout",t:"One-page checkout (#38)",before:"Three pages: Information → Shipping → Payment",after:"Contact, delivery and payment on one page; the progress bar fills as you go"},
+  {n:9,top:true,view:"checkout",where:"Checkout",t:"One-page checkout (#38)",before:"Three pages: Information → Shipping → Payment",after:"Contact, delivery and payment on one page; the progress bar fills as you go"},
   {n:10,view:"checkout",where:"Checkout",t:"Express pay always available",before:"Preorder checkbox blocked Shop Pay / Google Pay",after:"Express pay at the top works right away"},
   {n:11,view:"checkout",where:"Checkout",t:"Fewer required fields",before:"Phone required, marketing email pre-ticked, manual address",after:"Phone optional, marketing unticked, address autocomplete fills city/state/ZIP"},
   {n:12,view:"checkout",where:"Checkout",t:"No upfront preorder error",before:"Red “You must accept the Pre-Order terms” error before doing anything",after:"Neutral note next to Place order; an error shows only if you skip it"},
@@ -331,7 +335,8 @@ let view = {name:"home"};
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const pin = n => `<button class="pin" data-pin="${n}" aria-label="Fix ${n}">${n}</button>`;
+const TOP_FIXES = [5,7,9];
+const pin = n => `<button class="pin${TOP_FIXES.includes(n)?" top":""}" data-pin="${n}" aria-label="Fix ${n}${TOP_FIXES.includes(n)?" (top 3)":""}">${n}</button>`;
 const sub = () => state.cart.reduce((s,l)=>s+P(l.id).price*l.qty,0);
 const count = () => state.cart.reduce((s,l)=>s+l.qty,0);
 const hasPre = () => state.cart.some(l=>P(l.id).pre);
@@ -613,7 +618,7 @@ function demoFill(){
 
 /* ---------- fixes panel ---------- */
 function renderFixList(){
-  $("#fixList").innerHTML = FIXES.map(f=>`<li><button data-jump="${f.n}"><span class="n">${f.n}</span><span><span class="where">${f.where}</span><div class="t">${esc(f.t)}</div><div class="ba"><s>${esc(f.before)}</s><br>${esc(f.after)}</div></span></button></li>`).join("");
+  $("#fixList").innerHTML = FIXES.map(f=>`<li${f.top?' class="top"':""}><button data-jump="${f.n}"><span class="n">${f.n}</span><span><span class="where">${f.where}</span>${f.top?'<span class="toptag">Top 3</span>':""}<div class="t">${esc(f.t)}</div><div class="ba"><s>${esc(f.before)}</s><br>${esc(f.after)}</div></span></button></li>`).join("");
 }
 function jump(n){
   const f = FIXES.find(x=>x.n===n);
